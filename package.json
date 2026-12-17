@@ -1,0 +1,21 @@
+{
+  "name": "caca-vagas",
+  "version": "1.0.0",
+  "description": "Busca vagas de emprego por nicho, região, tipo e salário, com leads diários e contatos das empresas.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "demo": "DEMO=1 node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.3",
+    "nodemailer": "^6.10.1"
+  }
+}

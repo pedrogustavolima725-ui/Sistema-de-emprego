@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Caça Vagas</title>
+  <meta name="description" content="Busque vagas por nicho, região, tipo e salário. Receba leads diários com e-mail e WhatsApp das empresas.">
+  <meta name="theme-color" content="#0b6e45">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icons/icon.svg" alt="" width="32" height="32">
+      <div>
+        <strong>Caça Vagas</strong>
+        <small id="brand-sub">vagas + contato do RH</small>
+      </div>
+    </div>
+    <button id="btn-install" class="btn ghost small" hidden>Instalar app</button>
+  </header>
+
+  <nav class="tabs" aria-label="Seções">
+    <button class="tab active" data-tab="buscar"><span class="ico">🔎</span><span>Buscar</span></button>
+    <button class="tab" data-tab="leads"><span class="ico">📥</span><span>Leads</span><b class="badge" id="badge-leads" hidden>0</b></button>
+    <button class="tab" data-tab="alertas"><span class="ico">🔔</span><span>Alertas</span></button>
+    <button class="tab" data-tab="perfil"><span class="ico">👤</span><span>Perfil</span></button>
+  </nav>
+
+  <main>
+    <!-- BUSCAR -->
+    <section id="tab-buscar" class="panel active">
+      <div id="demo-banner" class="banner warn" hidden>
+        Modo demonstração: as vagas são <b>fictícias</b>, só pra testar. Rode <code>npm start</code> pra buscar vagas reais.
+      </div>
+
+      <form id="form-busca" class="card form" autocomplete="off">
+        <div class="grid">
+          <label>Cidade
+            <input name="cidade" list="lista-cidades" placeholder="Ex: Brasília">
+            <datalist id="lista-cidades"></datalist>
+          </label>
+          <label>Estado (UF)
+            <select name="uf"><option value="">Qualquer</option></select>
+          </label>
+          <label>Área / nicho
+            <select name="area"><option value="">Qualquer área</option></select>
+          </label>
+          <label>Tipo de vaga
+            <select name="tipo"><option value="">Qualquer tipo</option></select>
+          </label>
+          <label>Salário mínimo (R$)
+            <input name="salarioMin" type="number" inputmode="numeric" min="0" step="50" placeholder="500">
+          </label>
+          <label>Salário máximo (R$)
+            <input name="salarioMax" type="number" inputmode="numeric" min="0" step="50" placeholder="1000">
+          </label>
+        </div>
+        <div class="chips" id="chips-salario" aria-label="Faixas de salário">
+          <button type="button" class="chip" data-min="" data-max="1000">até R$ 1.000</button>
+          <button type="button" class="chip" data-min="500" data-max="1000">R$ 500 – 1.000</button>
+          <button type="button" class="chip" data-min="1000" data-max="2000">R$ 1.000 – 2.000</button>
+          <button type="button" class="chip" data-min="2000" data-max="4000">R$ 2.000 – 4.000</button>
+          <button type="button" class="chip" data-min="4000" data-max="">R$ 4.000+</button>
+          <button type="button" class="chip" data-min="" data-max="">qualquer</button>
+        </div>
+        <label>Palavra-chave (opcional)
+          <input name="palavra" placeholder="Ex: suporte, python, recepção…">
+        </label>
+        <div class="toggles">
+          <label class="check"><input type="checkbox" name="incluirSemSalario" checked> Incluir vagas sem salário informado</label>
+          <label class="check"><input type="checkbox" name="soComContato"> Só vagas com e-mail/WhatsApp</label>
+          <label class="check"><input type="checkbox" name="incluirRemoto"> Incluir remoto</label>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="btn-buscar">Buscar vagas</button>
+          <button class="btn" type="button" id="btn-salvar-alerta">🔔 Receber leads diários disso</button>
+        </div>
+      </form>
+
+      <div id="resultado-resumo" class="summary" hidden></div>
+      <div id="resultado-filtros" class="chips sticky-filters" hidden>
+        <button class="chip on" data-rf="todos">Todas</button>
+        <button class="chip" data-rf="email">Com e-mail</button>
+        <button class="chip" data-rf="whats">Com WhatsApp</button>
+        <button class="chip" data-rf="salario">Com salário</button>
+        <select id="ordem" aria-label="Ordenar">
+          <option value="score">Mais relevantes</option>
+          <option value="data">Mais recentes</option>
+          <option value="salario">Maior salário</option>
+        </select>
+      </div>
+      <div id="resultados" class="list"></div>
+    </section>
+
+    <!-- LEADS -->
+    <section id="tab-leads" class="panel">
+      <div class="panel-head">
+        <h2>Leads</h2>
+        <div class="row">
+          <button class="btn small" id="btn-vistos">Marcar como vistos</button>
+          <a class="btn small" href="/api/leads.csv" download>Exportar planilha</a>
+        </div>
+      </div>
+      <div class="chips" id="leads-status">
+        <button class="chip on" data-st="ativos">Todos</button>
+        <button class="chip" data-st="novo">Novos <b data-c="novo"></b></button>
+        <button class="chip" data-st="salvo">Salvos <b data-c="salvo"></b></button>
+        <button class="chip" data-st="enviado">Enviados <b data-c="enviado"></b></button>
+        <button class="chip" data-st="descartado">Descartados <b data-c="descartado"></b></button>
+      </div>
+      <input id="leads-q" class="search" type="search" placeholder="Filtrar por cargo, empresa ou cidade">
+      <div id="leads-list" class="list"></div>
+    </section>
+
+    <!-- ALERTAS -->
+    <section id="tab-alertas" class="panel">
+      <div class="panel-head"><h2>Leads diários</h2></div>
+      <p class="muted">Todo dia, no horário escolhido, o app roda suas buscas salvas e te manda só as vagas <b>novas</b> (Telegram e/ou e-mail). Os leads também ficam na aba Leads.</p>
+      <div class="card">
+        <h3>Atalho rápido</h3>
+        <div class="chips" id="presets"></div>
+      </div>
+      <div id="alerts-list" class="list"></div>
+      <div class="card" id="canais"></div>
+    </section>
+
+    <!-- PERFIL -->
+    <section id="tab-perfil" class="panel">
+      <div class="panel-head"><h2>Seu perfil</h2></div>
+      <form id="form-perfil" class="card form">
+        <div class="grid">
+          <label>Nome completo<input name="nome" autocomplete="name"></label>
+          <label>Seu e-mail<input name="email" type="email" autocomplete="email"></label>
+          <label>Telefone / WhatsApp<input name="telefone" type="tel" autocomplete="tel" placeholder="(61) 9xxxx-xxxx"></label>
+          <label>Cidade<input name="cidade" placeholder="Brasília"></label>
+        </div>
+        <label>Mensagem do e-mail
+          <textarea name="mensagem" rows="6"></textarea>
+        </label>
+        <label>Mensagem do WhatsApp
+          <textarea name="mensagemWhats" rows="3"></textarea>
+        </label>
+        <p class="muted small">Atalhos: <code>{nome}</code> <code>{vaga}</code> <code>{empresa}</code> <code>{telefone}</code> <code>{email}</code> <code>{cidade}</code></p>
+        <div class="actions"><button class="btn primary" type="submit">Salvar perfil</button></div>
+      </form>
+
+      <div class="card">
+        <h3>Currículo (PDF)</h3>
+        <div id="curriculo-info" class="muted">Nenhum currículo enviado.</div>
+        <div class="actions">
+          <label class="btn"><input type="file" id="input-cv" accept="application/pdf" hidden>Escolher PDF</label>
+          <a class="btn ghost" id="btn-ver-cv" href="/api/profile/curriculo" target="_blank" hidden>Ver</a>
+          <button class="btn ghost danger" id="btn-del-cv" hidden>Remover</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Fontes de vagas</h3>
+        <div id="fontes"></div>
+        <label>Feeds RSS extras (um por linha)
+          <textarea id="rss" rows="3" placeholder="https://site-de-vagas-df.com.br/feed"></textarea>
+        </label>
+        <p class="muted small">Blogs e sites de “vagas DF/aprendiz” costumam postar o e-mail e o WhatsApp do RH. Cole o link do feed deles aqui.</p>
+        <div class="actions"><button class="btn" id="btn-rss">Salvar feeds</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Currículos enviados</h3>
+        <div id="envios" class="muted">Nenhum ainda.</div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-enviar">
+    <form method="dialog" class="form" id="form-enviar">
+      <h3>Enviar currículo</h3>
+      <p class="muted" id="env-vaga"></p>
+      <label>Para<input name="to" type="email" list="env-emails" required><datalist id="env-emails"></datalist></label>
+      <label>Assunto<input name="assunto" required></label>
+      <label>Mensagem<textarea name="mensagem" rows="8"></textarea></label>
+      <p class="small" id="env-anexo"></p>
+      <div class="actions wrap">
+        <button class="btn primary" value="servidor" id="env-direto">Enviar agora (com anexo)</button>
+        <button class="btn" value="gmail">Abrir no Gmail</button>
+        <button class="btn" value="mailto">Abrir no app de e-mail</button>
+        <button class="btn ghost" value="cancelar" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-alerta">
+    <form method="dialog" class="form" id="form-alerta">
+      <h3>Receber leads diários</h3>
+      <p class="muted" id="alerta-desc"></p>
+      <label>Nome do alerta<input name="nome" required></label>
+      <label>Horário (todo dia)<input name="hora" type="time" required></label>
+      <div class="actions">
+        <button class="btn primary" value="ok">Criar alerta</button>
+        <button class="btn ghost" value="cancelar" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
