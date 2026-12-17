@@ -16,7 +16,8 @@ export async function getJSON(url, { method = 'GET', body, headers = {}, timeout
     });
     if (!res.ok) {
       const txt = await res.text().catch(() => '');
-      const err = new Error(`HTTP ${res.status} ${txt.slice(0, 120)}`.trim());
+      const corpo = /^\s*</.test(txt) ? '' : txt.slice(0, 120);
+      const err = new Error(`HTTP ${res.status} ${corpo}`.trim());
       err.status = res.status;
       throw err;
     }

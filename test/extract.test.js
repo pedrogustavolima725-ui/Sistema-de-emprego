@@ -52,3 +52,13 @@ test('extrai assunto e instrução de envio', () => {
 test('html para texto', () => {
   assert.equal(htmlToText('<p>Olá&nbsp;mundo</p><ul><li>A</li><li>B</li></ul>'), 'Olá mundo\n• A\n• B');
 });
+
+test('requisitos em inglês', () => {
+  const t = 'About us\nWe build things.\nRequirements:\n• 3+ years with Node.js\n• Good English\nBenefits\n• Remote';
+  assert.deepEqual(extractRequirements(t), ['3+ years with Node.js', 'Good English']);
+});
+
+test('lista numerada perde só o marcador', () => {
+  assert.deepEqual(extractRequirements('Requisitos:\n1. Ensino médio\n2) 2 anos de experiência\nBenefícios'),
+    ['Ensino médio', '2 anos de experiência']);
+});

@@ -23,7 +23,7 @@ Exemplo: `Brasília` + `Tecnologia` + `Jovem Aprendiz` + `R$ 500 – 1.000` → 
 
 | Fonte | Chave | Observação |
 |---|---|---|
-| **Gupy** | não precisa | maior portal de recrutamento do BR, muita vaga de aprendiz/estágio |
+| **Gupy** | não precisa | maior portal do BR (aprendiz/estágio). Usa endereço público **não oficial** — se parar, troque `GUPY_API_URL` no `.env` |
 | **Adzuna** | grátis | tem salário em muitas vagas |
 | **Jooble** | grátis | agregador grande no Brasil |
 | **Remotive** | não precisa | vagas remotas de TI (entra só com "incluir remoto") |
@@ -44,6 +44,8 @@ npm start
 ```
 
 Abra `http://localhost:3000` no PC. No terminal aparece o endereço pro **celular** (mesma rede Wi-Fi), tipo `http://192.168.0.10:3000`. No celular: menu do navegador → **Adicionar à tela inicial / Instalar app**.
+
+Se sua rede usa proxy (empresa/faculdade), rode com `NODE_USE_ENV_PROXY=1 npm start`.
 
 Testar sem internet, com vagas fictícias:
 

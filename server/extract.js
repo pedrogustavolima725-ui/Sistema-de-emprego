@@ -128,8 +128,8 @@ export function extractSalary(text) {
   return { min: Math.min(...vals.slice(0, 2)), max: Math.max(...vals.slice(0, 2)), texto };
 }
 
-const REQ_HEAD = /^(?:[•\-*\d.)\s]*)(requisitos?|pr[eé][- ]?requisitos?|qualifica[cç][oõ]es|exig[eê]ncias|perfil( desejado| do candidato)?|o que (esperamos|buscamos|procuramos|voc[eê] precisa( ter)?)|para (se candidatar|participar)|quem pode (participar|se candidatar)|necess[aá]rio)\b[^\n]{0,40}$/i;
-const STOP_HEAD = /^(?:[•\-*\s]*)(benef[ií]cios|responsabilidades|atividades|atribui[cç][oõ]es|diferenciais|sobre (n[oó]s|a empresa|a vaga)|local( de trabalho)?|hor[aá]rio|jornada|sal[aá]rio|remunera[cç][aã]o|como se candidatar|etapas|informa[cç][oõ]es adicionais|o que oferecemos)\b/i;
+const REQ_HEAD = /^(?:[•\-*\d.)\s]*)(requisitos?|pr[eé][- ]?requisitos?|qualifica[cç][oõ]es|exig[eê]ncias|perfil( desejado| do candidato)?|o que (esperamos|buscamos|procuramos|voc[eê] precisa( ter)?)|para (se candidatar|participar)|quem pode (participar|se candidatar)|necess[aá]rio|requirements?|qualifications|what (you'?ll|you will) (need|bring)|who you are|must[- ]haves?|you have)\b[^\n]{0,40}$/i;
+const STOP_HEAD = /^(?:[•\-*\s]*)(benef[ií]cios|responsabilidades|atividades|atribui[cç][oõ]es|diferenciais|sobre (n[oó]s|a empresa|a vaga)|local( de trabalho)?|hor[aá]rio|jornada|sal[aá]rio|remunera[cç][aã]o|como se candidatar|etapas|informa[cç][oõ]es adicionais|o que oferecemos|benefits|perks|responsibilities|what you'?ll do|about (us|the role)|nice to have|compensation)\b/i;
 
 /** Pega a lista "o que a empresa pede" (requisitos). */
 export function extractRequirements(text) {
@@ -149,7 +149,7 @@ export function extractRequirements(text) {
         inSection = false;
         continue;
       }
-      const item = line.replace(/^[•\-*–\d.)\s]+/, '').trim();
+      const item = line.replace(/^(?:\s*(?:[•\-*–]|\d{1,2}[.)](?=\s)))+\s*/, '').trim();
       if (item.length > 2) reqs.push(item.slice(0, 200));
       if (reqs.length >= 10) break;
     }

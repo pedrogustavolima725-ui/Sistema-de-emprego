@@ -3,7 +3,8 @@ import { getJSON } from './http.js';
 import { GUPY_TYPE_TO_TIPO, UFS } from '../niches.js';
 import { htmlToText } from '../extract.js';
 
-const BASE = 'https://portal.api.gupy.io/api/v1/jobs';
+// Endpoint público não documentado (usado pelo portal.gupy.io). Se mudar, ajuste GUPY_API_URL no .env.
+const BASE = () => process.env.GUPY_API_URL || 'https://portal.api.gupy.io/api/v1/jobs';
 
 export default {
   id: 'gupy',
@@ -19,11 +20,13 @@ export default {
 
     let data;
     try {
-      data = await getJSON(`${BASE}?${params}`);
+      data = await getJSON(`${BASE()}?${params}`);
     } catch (e) {
       // Se algum filtro não for aceito, tenta só pelo nome (o filtro local cuida do resto).
-      if (e.status >= 400 && e.status < 500) {
-        data = await getJSON(`${BASE}?${new URLSearchParams({ jobName: query, limit: '100', offset: '0' })}`);
+      if (e.status >= 400 && e.status < 500 && e.status !== 404) {
+        data = await getJSON(`${BASE()}?${new URLSearchParams({ jobName: query, limit: '100', offset: '0' })}`);
+      } else if (e.status === 404) {
+        throw new Error('endereço da API do Gupy não respondeu (HTTP 404). Pode ter mudado: ajuste GUPY_API_URL no .env ou use Adzuna/Jooble.');
       } else throw e;
     }
     const list = Array.isArray(data?.data) ? data.data : [];
