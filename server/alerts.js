@@ -60,7 +60,7 @@ export function upsertLead(job, { alertId = null, status } = {}) {
   return { lead, novo };
 }
 
-export function createAlert({ nome, filtro, hora }) {
+export async function createAlert({ nome, filtro, hora }) {
   const f = normalizeFilter(filtro);
   const alert = {
     id: db.uid(),
@@ -74,7 +74,7 @@ export function createAlert({ nome, filtro, hora }) {
     ultimoResultado: null,
   };
   db.data.alerts.push(alert);
-  db.save();
+  await db.save();
   return alert;
 }
 
@@ -102,12 +102,12 @@ export async function runAlert(id, { notify = true } = {}) {
       alert.tentarDepois = null;
     }
     alert.ultimoResultado = { total: jobs.length, novos: novos.length, erros: stats.erros, avisos: [] };
-    db.save();
+    await db.save();
     if (notify && novos.length) {
       const erros = await sendDigest(alert, novos);
       if (erros.length) {
         alert.ultimoResultado.avisos = erros;
-        db.save();
+        await db.save();
       }
     }
     return { alert, novos, stats };
@@ -116,24 +116,35 @@ export async function runAlert(id, { notify = true } = {}) {
   }
 }
 
-/** Checa a cada minuto se algum alerta passou do horário e ainda não rodou hoje. */
-export function startScheduler() {
-  const tick = async () => {
-    const { date, hour, minute } = nowInTZ();
-    const agora = hour * 60 + minute;
-    for (const a of db.data.alerts) {
-      if (!a.ativo || a.ultimaExecucaoDia === date) continue;
-      if (a.tentarDepois && Date.now() < a.tentarDepois) continue;
-      const [h, m] = a.hora.split(':').map(Number);
-      if (agora < h * 60 + m) continue;
-      try {
-        const r = await runAlert(a.id);
-        console.log(`[alerta] ${a.nome}: ${r.novos.length} novo(s) de ${r.stats.total}`);
-      } catch (e) {
-        console.error(`[alerta] ${a.nome}: ${e.message}`);
-      }
+/**
+ * Roda os alertas que ainda não rodaram hoje.
+ * ignorarHora=false: só os que já passaram do horário (abrir o app / agendador local).
+ * ignorarHora=true: todos os pendentes do dia (cron diário online).
+ */
+export async function runDueAlerts({ ignorarHora = false } = {}) {
+  const { date, hour, minute } = nowInTZ();
+  const agora = hour * 60 + minute;
+  const out = [];
+  for (const a of [...db.data.alerts]) {
+    if (!a.ativo || a.ultimaExecucaoDia === date) continue;
+    if (a.tentarDepois && Date.now() < a.tentarDepois) continue;
+    const [h, m] = a.hora.split(':').map(Number);
+    if (!ignorarHora && agora < h * 60 + m) continue;
+    try {
+      const r = await runAlert(a.id);
+      out.push({ nome: a.nome, novos: r.novos.length, total: r.stats.total });
+      console.log(`[alerta] ${a.nome}: ${r.novos.length} novo(s) de ${r.stats.total}`);
+    } catch (e) {
+      out.push({ nome: a.nome, erro: e.message });
+      console.error(`[alerta] ${a.nome}: ${e.message}`);
     }
-  };
+  }
+  return out;
+}
+
+/** Agendador local (no PC): checa a cada minuto. Online quem chama é o cron da Vercel. */
+export function startScheduler() {
+  const tick = () => runDueAlerts().catch((e) => console.error('[agendador]', e.message));
   setTimeout(tick, 5000);
   return setInterval(tick, 60_000);
 }

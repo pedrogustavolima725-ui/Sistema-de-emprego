@@ -2,9 +2,10 @@
 import { getJSON } from './http.js';
 import { GUPY_TYPE_TO_TIPO, UFS } from '../niches.js';
 import { htmlToText } from '../extract.js';
+import { cfg } from '../config.js';
 
 // Endpoint público não documentado (usado pelo portal.gupy.io). Se mudar, ajuste GUPY_API_URL no .env.
-const BASE = () => process.env.GUPY_API_URL || 'https://portal.api.gupy.io/api/v1/jobs';
+const BASE = () => cfg('GUPY_API_URL') || 'https://portal.api.gupy.io/api/v1/jobs';
 
 export default {
   id: 'gupy',

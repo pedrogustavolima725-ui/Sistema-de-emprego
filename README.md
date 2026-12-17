@@ -71,7 +71,17 @@ cp .env.example .env
 
 Depois de mexer no `.env`, reinicie (`npm start`). Na aba **Alertas** tem o botão "Testar Telegram/e-mail".
 
-## Deixar online 24h (leads diários sem o PC ligado)
+## Online na Vercel
+
+O projeto já vem pronto pra Vercel (`index.js` + `vercel.json`):
+
+- **Banco**: Vercel Blob **privado** (perfil, leads, alertas e currículo). Conecte um Blob store privado ao projeto.
+- **Senha**: defina `APP_PASSWORD` (dá pra trocar depois pela aba Perfil).
+- **Leads diários**: cron da Vercel 1x por dia (`/api/cron`, ~07h de Brasília) + roda também quando você abre o app depois do horário. Defina `CRON_SECRET`.
+- **Chaves** (Adzuna, Jooble, Telegram, Gmail): cole na aba **Perfil → Chaves e notificações**.
+- Região `gru1` (São Paulo).
+
+## Deixar online 24h no seu próprio servidor
 
 O alerta diário roda dentro do servidor, então ele precisa estar ligado. Opções:
 
@@ -86,20 +96,24 @@ docker build -t caca-vagas .
 docker run -d -p 3000:3000 -v caca-vagas-data:/data --env-file .env caca-vagas
 ```
 
-Se for colocar online, defina `APP_PASSWORD` no `.env`.
+Se for colocar online, defina `APP_PASSWORD` no `.env` (o app pede essa senha pra abrir).
 
 ## Estrutura
 
 ```
 server/
-  index.js        API + serve o app
+  app.js          API (Express) — usado no PC e na Vercel
+  index.js        servidor local (npm start) + agendador
+  config.js       chaves: .env ou salvas pela tela
   search.js       monta consultas, chama as fontes, filtra nicho/região/salário, ranqueia, tira duplicadas
   extract.js      tira e-mail, telefone/WhatsApp, salário, requisitos e "assunto" do texto da vaga
   niches.js       áreas, tipos, UFs e regiões do DF
   alerts.js       alertas diários + agendador
   notify.js       Telegram e e-mail (resumo diário e envio de currículo)
-  db.js           banco local em JSON (data/db.json)
+  db.js           banco: data/db.json no PC, Vercel Blob privado online
   sources/        gupy, adzuna, jooble, remotive, rss, demo
+index.js          entrada da Vercel
+vercel.json       região, cron diário
 public/           app (PWA): index.html, app.js, styles.css, sw.js, manifest
 test/             testes (node --test)
 ```

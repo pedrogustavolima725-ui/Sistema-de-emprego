@@ -11,9 +11,32 @@ async function api(path, { method = 'GET', body, headers = {} } = {}) {
     body: body ? (isRaw ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.login) {
+    mostrarLogin();
+    throw new Error('Entre com a senha.');
+  }
   if (!res.ok) throw new Error(data.erro || `Erro ${res.status}`);
   return data;
 }
+
+// ---------- login ----------
+function mostrarLogin() {
+  $('#login').hidden = false;
+  setTimeout(() => $('#form-login').senha.focus(), 50);
+}
+$('#form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const senha = e.target.senha.value;
+  $('#login-erro').textContent = '';
+  try {
+    const res = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ senha }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.erro || 'Não deu pra entrar');
+    location.reload();
+  } catch (err) {
+    $('#login-erro').textContent = err.message;
+  }
+});
 
 const state = {
   meta: null,
@@ -519,7 +542,9 @@ function renderCanais() {
       ${n.telegram || n.email ? '<button class="btn small" id="btn-testar">Testar Telegram/e-mail</button>' : ''}
       ${push === 'default' ? '<button class="btn small" id="btn-push">Ativar notificação aqui</button>' : ''}
     </div>
-    <details class="reqs"><summary>Como ligar Telegram e e-mail</summary>
+    ${state.meta.online ? '<p class="small muted">Online: os alertas rodam sozinhos 1x por dia (de manhã) e também quando você abre o app depois do horário.</p>' : ''}
+    <p class="small">Pra ligar Telegram e e-mail: aba <b>Perfil → Chaves e notificações</b>.</p>
+    <details class="reqs" hidden><summary>Como ligar Telegram e e-mail</summary>
       <p class="small"><b>Telegram:</b> no Telegram fale com <b>@BotFather</b> → <code>/newbot</code> → copie o token. Mande um “oi” pro seu bot e abra
       <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> pra ver seu <code>chat.id</code>. Coloque no <code>.env</code>:
       <code>TELEGRAM_BOT_TOKEN</code> e <code>TELEGRAM_CHAT_ID</code>.</p>
@@ -618,11 +643,65 @@ async function carregarPerfil() {
   for (const k of ['nome', 'email', 'telefone', 'cidade', 'mensagem', 'mensagemWhats']) formPerfil[k].value = p[k] || '';
   renderCurriculo();
   $('#rss').value = (s.rssFeeds || []).join('\n');
+  renderChaves(s.config || {});
+  $('#senha-info').textContent = state.meta.protegido
+    ? 'O app pede senha pra abrir. Troque aqui quando quiser.'
+    : 'Sem senha (uso no seu PC). Se colocar online, crie uma.';
+  $('#btn-sair').hidden = !state.meta.protegido;
   $('#fontes').innerHTML = state.meta.fontes.map((f) => `<div class="fonte"><span>${f.ativo ? '🟢' : '⚪'} ${esc(f.label)}</span><small>${f.ativo ? 'ativa' : `precisa: ${esc(f.precisa || '')}`}</small></div>`).join('');
   $('#envios').innerHTML = envios.length
     ? envios.map((e) => `<div class="fonte"><span>${esc(e.titulo)}<br><small class="muted">${esc(e.empresa || '')} → ${esc(e.to)}</small></span><small>${new Date(e.em).toLocaleDateString('pt-BR')}</small></div>`).join('')
     : 'Nenhum ainda.';
 }
+
+function renderChaves(config) {
+  const f = $('#form-chaves');
+  const configurados = [];
+  for (const [k, info] of Object.entries(config)) {
+    const input = f.elements[k];
+    if (!input) continue;
+    if (input.dataset.ph == null) input.dataset.ph = input.placeholder;
+    input.value = info.valor || '';
+    input.placeholder = info.definido && !info.valor ? '•••••• (salvo)' : input.dataset.ph;
+    if (info.definido) configurados.push(input.closest('label').firstChild.textContent.trim());
+  }
+  $('#chaves-status').innerHTML = configurados.length
+    ? `<span class="set">✔ Configurado:</span> ${configurados.map(esc).join(', ')}`
+    : 'Nada configurado ainda.';
+}
+
+$('#form-chaves').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const config = {};
+  for (const el of e.target.elements) if (el.name) config[el.name] = el.value.trim();
+  try {
+    const s = await api('/api/settings', { method: 'PUT', body: { config } });
+    state.meta = await api('/api/meta');
+    renderChaves(s.config);
+    carregarPerfil();
+    toast('Chaves salvas ✔');
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$('#form-senha').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/senha', { method: 'PUT', body: { nova: e.target.nova.value } });
+    e.target.reset();
+    state.meta = await api('/api/meta');
+    carregarPerfil();
+    toast('Senha trocada ✔');
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$('#btn-sair').addEventListener('click', async () => {
+  await fetch('/api/logout', { method: 'POST' });
+  location.reload();
+});
 
 function renderCurriculo() {
   const cv = state.profile?.curriculo;
@@ -647,6 +726,11 @@ formPerfil.addEventListener('submit', async (e) => {
 $('#input-cv').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  if (file.size > 4 * 1024 * 1024) {
+    toast('PDF maior que 4 MB. Diminua o arquivo (ex: ilovepdf.com/pt/comprimir_pdf).', 6000);
+    e.target.value = '';
+    return;
+  }
   try {
     const cv = await api('/api/profile/curriculo', {
       method: 'PUT', body: file, headers: { 'content-type': 'application/pdf', 'x-filename': encodeURIComponent(file.name) },
@@ -712,6 +796,14 @@ async function init() {
   else $('#resultados').innerHTML = '<div class="empty"><div class="big">🔎</div>Escolha cidade, área, tipo e salário e toque em <b>Buscar vagas</b>.</div>';
 
   atualizarBadge();
+  // roda alertas que já passaram do horário hoje (online o servidor não fica ligado direto)
+  api('/api/alerts/run-due', { method: 'POST', body: {} })
+    .then((r) => {
+      const novos = r.rodados.reduce((n, x) => n + (x.novos || 0), 0);
+      if (novos) toast(`🔔 ${novos} vaga(s) nova(s) dos seus alertas!`);
+      atualizarBadge({ notificar: true });
+    })
+    .catch(() => {});
   setInterval(() => atualizarBadge({ notificar: true }), 10 * 60000);
 }
 init();

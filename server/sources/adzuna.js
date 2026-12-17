@@ -2,17 +2,18 @@
 import { getJSON } from './http.js';
 import { htmlToText } from '../extract.js';
 import { DF_REGIOES } from '../niches.js';
+import { cfg } from '../config.js';
 
 export default {
   id: 'adzuna',
   label: 'Adzuna',
-  enabled: () => Boolean(process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY),
-  needs: 'ADZUNA_APP_ID e ADZUNA_APP_KEY (grátis em developer.adzuna.com)',
+  enabled: () => Boolean(cfg('ADZUNA_APP_ID') && cfg('ADZUNA_APP_KEY')),
+  needs: 'chave grátis (developer.adzuna.com) — cole na aba Perfil',
 
   async search({ query, cidade, uf }) {
     const params = new URLSearchParams({
-      app_id: process.env.ADZUNA_APP_ID,
-      app_key: process.env.ADZUNA_APP_KEY,
+      app_id: cfg('ADZUNA_APP_ID'),
+      app_key: cfg('ADZUNA_APP_KEY'),
       results_per_page: '50',
       what: query,
       sort_by: 'date',

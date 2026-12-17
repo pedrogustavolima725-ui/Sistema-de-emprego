@@ -1,20 +1,24 @@
 // Notificações: Telegram (chega no celular) e e-mail (SMTP, ex: Gmail com senha de app).
 import nodemailer from 'nodemailer';
+import { cfg } from './config.js';
 
-export const telegramOn = () => Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
-export const smtpOn = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-const notifyEmail = () => process.env.NOTIFY_EMAIL || process.env.SMTP_USER;
+export const telegramOn = () => Boolean(cfg('TELEGRAM_BOT_TOKEN') && cfg('TELEGRAM_CHAT_ID'));
+export const smtpOn = () => Boolean(cfg('SMTP_HOST') && cfg('SMTP_USER') && cfg('SMTP_PASS'));
+export const notifyEmail = () => cfg('NOTIFY_EMAIL') || cfg('SMTP_USER');
 
 let transporter;
+let transporterKey = '';
 function mailer() {
-  if (!transporter) {
-    const port = Number(process.env.SMTP_PORT || 465);
+  const port = Number(cfg('SMTP_PORT') || 465);
+  const key = [cfg('SMTP_HOST'), port, cfg('SMTP_USER'), cfg('SMTP_PASS')].join('|');
+  if (!transporter || key !== transporterKey) {
     transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
+      host: cfg('SMTP_HOST'),
       port,
       secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      auth: { user: cfg('SMTP_USER'), pass: cfg('SMTP_PASS') },
     });
+    transporterKey = key;
   }
   return transporter;
 }
@@ -29,11 +33,11 @@ export function salarioTexto(l) {
 }
 
 export async function sendTelegram(text) {
-  const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+  const res = await fetch(`https://api.telegram.org/bot${cfg('TELEGRAM_BOT_TOKEN')}/sendMessage`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      chat_id: process.env.TELEGRAM_CHAT_ID, text, parse_mode: 'HTML', disable_web_page_preview: true,
+      chat_id: cfg('TELEGRAM_CHAT_ID'), text, parse_mode: 'HTML', disable_web_page_preview: true,
     }),
   });
   if (!res.ok) throw new Error(`Telegram HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`);
@@ -41,7 +45,7 @@ export async function sendTelegram(text) {
 
 export async function sendMail({ to, subject, text, html, replyTo, attachments }) {
   await mailer().sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    from: cfg('SMTP_FROM') || cfg('SMTP_USER'),
     to, subject, text, html, replyTo, attachments,
   });
 }
@@ -63,7 +67,7 @@ function leadTelegram(l) {
 
 /** Resumo diário dos leads novos de um alerta. */
 export async function sendDigest(alert, leads) {
-  const appUrl = process.env.APP_URL || '';
+  const appUrl = cfg('APP_URL') || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '');
   const top = leads.slice(0, 8);
   const erros = [];
 

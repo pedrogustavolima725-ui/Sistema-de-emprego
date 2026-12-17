@@ -14,6 +14,17 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div id="login" class="login" hidden>
+    <form id="form-login" class="card form">
+      <img src="/icons/icon.svg" alt="" width="56" height="56">
+      <h2>Caça Vagas</h2>
+      <p class="muted">Digite a senha pra entrar.</p>
+      <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Entrar</button>
+      <p class="small erro-login" id="login-erro"></p>
+    </form>
+  </div>
+
   <header class="topbar">
     <div class="brand">
       <img src="/icons/icon.svg" alt="" width="32" height="32">
@@ -169,6 +180,45 @@
         <p class="muted small">Blogs e sites de “vagas DF/aprendiz” costumam postar o e-mail e o WhatsApp do RH. Cole o link do feed deles aqui.</p>
         <div class="actions"><button class="btn" id="btn-rss">Salvar feeds</button></div>
       </div>
+
+      <form class="card form" id="form-chaves" autocomplete="off">
+        <h3>Chaves e notificações</h3>
+        <p class="muted small">Tudo grátis. Fica guardado só no seu app (as senhas não aparecem de novo aqui). Deixe em branco pra manter o que já está salvo.</p>
+        <h4>Mais vagas reais do Brasil</h4>
+        <p class="muted small">Crie a conta em <a href="https://developer.adzuna.com/signup" target="_blank" rel="noopener">developer.adzuna.com</a> (pega o App ID e a App Key) e/ou em <a href="https://jooble.org/api/about" target="_blank" rel="noopener">jooble.org/api/about</a> (pega a chave).</p>
+        <div class="grid">
+          <label>Adzuna App ID<input name="ADZUNA_APP_ID"></label>
+          <label>Adzuna App Key<input name="ADZUNA_APP_KEY" type="password"></label>
+          <label>Jooble chave<input name="JOOBLE_KEY" type="password"></label>
+        </div>
+        <h4>Telegram (leads no celular)</h4>
+        <p class="muted small">No Telegram fale com <b>@BotFather</b> → <code>/newbot</code> → copie o token. Mande “oi” pro seu bot e abra <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> pra ver o número do <code>chat.id</code>.</p>
+        <div class="grid">
+          <label>Token do bot<input name="TELEGRAM_BOT_TOKEN" type="password"></label>
+          <label>Chat ID<input name="TELEGRAM_CHAT_ID" inputmode="numeric"></label>
+        </div>
+        <h4>E-mail (leads + enviar currículo com anexo)</h4>
+        <p class="muted small">Gmail: ative a verificação em 2 etapas e crie uma <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">senha de app</a>. Servidor <code>smtp.gmail.com</code>, porta <code>465</code>.</p>
+        <div class="grid">
+          <label>Servidor SMTP<input name="SMTP_HOST" placeholder="smtp.gmail.com"></label>
+          <label>Porta<input name="SMTP_PORT" inputmode="numeric" placeholder="465"></label>
+          <label>Seu Gmail<input name="SMTP_USER" type="email"></label>
+          <label>Senha de app<input name="SMTP_PASS" type="password"></label>
+          <label>Receber leads em (opcional)<input name="NOTIFY_EMAIL" type="email" placeholder="mesmo Gmail"></label>
+        </div>
+        <div id="chaves-status" class="small muted"></div>
+        <div class="actions"><button class="btn primary" type="submit">Salvar chaves</button></div>
+      </form>
+
+      <form class="card form" id="form-senha">
+        <h3>Senha do app</h3>
+        <p class="muted small" id="senha-info"></p>
+        <label>Nova senha (mín. 6)<input name="nova" type="password" autocomplete="new-password" minlength="6" required></label>
+        <div class="actions">
+          <button class="btn" type="submit">Trocar senha</button>
+          <button class="btn ghost" type="button" id="btn-sair">Sair deste aparelho</button>
+        </div>
+      </form>
 
       <div class="card">
         <h3>Currículos enviados</h3>

@@ -1,17 +1,18 @@
 // Jooble: agregador grande no Brasil. Chave grátis em https://jooble.org/api/about
 import { getJSON } from './http.js';
 import { htmlToText, extractSalary } from '../extract.js';
+import { cfg } from '../config.js';
 
 export default {
   id: 'jooble',
   label: 'Jooble',
-  enabled: () => Boolean(process.env.JOOBLE_KEY),
-  needs: 'JOOBLE_KEY (grátis em jooble.org/api/about)',
+  enabled: () => Boolean(cfg('JOOBLE_KEY')),
+  needs: 'chave grátis (jooble.org/api/about) — cole na aba Perfil',
 
   async search({ query, cidade, uf }) {
-    const host = process.env.JOOBLE_HOST || 'br.jooble.org';
+    const host = cfg('JOOBLE_HOST') || 'br.jooble.org';
     const location = cidade || (uf === 'DF' ? 'Distrito Federal' : uf || '');
-    const data = await getJSON(`https://${host}/api/${process.env.JOOBLE_KEY}`, {
+    const data = await getJSON(`https://${host}/api/${encodeURIComponent(cfg('JOOBLE_KEY'))}`, {
       method: 'POST',
       body: { keywords: query, location, page: '1', ResultOnPage: '50' },
     });

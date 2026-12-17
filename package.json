@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Busca vagas de emprego por nicho, região, tipo e salário, com leads diários e contatos das empresas.",
   "type": "module",
-  "main": "server/index.js",
+  "main": "index.js",
   "scripts": {
     "start": "node server/index.js",
     "demo": "DEMO=1 node server/index.js",
@@ -15,6 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "express": "^4.22.3",
     "nodemailer": "^6.10.1"
   }
